@@ -1,7 +1,7 @@
 {
   "name": "komaoto-desktop",
   "productName": "Komaoto",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "駒音の PC アプリ。局面を ShogiHome で開け、自由に指すときはエンジンで読む。",
   "license": "MIT",
   "author": "nonakayasuo",
