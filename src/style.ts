@@ -187,12 +187,8 @@ komaoto-drill .fd-sprite.hit { animation: fd-hit 0.4s; }
 komaoto-drill .fd-sprite.down { opacity: 0.35; filter: grayscale(1); }
 komaoto-drill .fd-enemy-desc { font-size: 0.88rem; color: var(--fd-ink-soft); line-height: 1.5; }
 komaoto-drill .fd-gauge-label span, komaoto-drill .fd-enemy-hp { color: var(--fd-coral); }
-komaoto-drill .fd-player-hp { color: var(--fd-blue); }
 komaoto-drill .fd-combo { color: var(--fd-gold); }
 komaoto-drill .fd-player-name { font-size: 1.15rem; }
-komaoto-drill .fd-hearts { display: flex; gap: 8px; }
-komaoto-drill .fd-hearts span { width: 24px; height: 20px; background: #3a4570; clip-path: polygon(50% 100%, 0 35%, 15% 5%, 50% 25%, 85% 5%, 100% 35%); }
-komaoto-drill .fd-hearts span.full { background: var(--fd-red); }
 komaoto-drill.ouch .fd-player { animation: fd-ouch 0.35s; }
 @keyframes fd-hit { 0%, 100% { translate: 0; } 20% { translate: -6px 0; filter: brightness(2); } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
 @keyframes fd-ouch { 0%, 100% { box-shadow: 0 0 0 3px var(--fd-paper), 0 6px 0 3px var(--fd-shadow); } 30% { box-shadow: 0 0 0 3px var(--fd-red), 0 6px 0 3px var(--fd-red); } }
@@ -202,6 +198,8 @@ komaoto-drill .fd-msgwin { display: flex; flex-wrap: wrap; gap: 14px 22px; align
 komaoto-drill .fd-msgtext { flex: 999 1 26rem; min-width: 0; display: grid; gap: 6px; }
 komaoto-drill .fd-commands { flex: 1 1 21rem; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 komaoto-drill .fd-commands button { width: 100%; }
+/* 答えはつい押さないよう、ヒントより控えめにする */
+komaoto-drill .fd-commands button[data-action="answer"] { border-color: var(--fd-ink-soft); color: var(--fd-ink-soft); }
 komaoto-drill .fd-why { padding: 8px 12px; border-left: 4px solid var(--fd-gold); background: var(--fd-deep); font-size: 0.92rem; }
 /* TIPS（その手を指す理由） */
 komaoto-drill .fd-tip { padding: 8px 12px; border-left: 4px solid var(--fd-blue); background: var(--fd-deep); font-size: 0.92rem; }

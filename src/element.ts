@@ -1,5 +1,5 @@
 // <komaoto-drill> 要素。振り飛車の定跡セット（木）と、読み込んだ棋譜・サンプルの対局を、盤の上で指して覚える。
-// 相手の手は自動で進む。うまく思い出せたものほど次の復習までの間隔が広がる（src/srs.ts）。
+// 相手の手も自分で動かす（「相手の手：自動」にすると自動で進む）。うまく思い出せたものほど次の復習までの間隔が広がる（src/srs.ts）。
 // 読み込んだ棋譜と学習の記録は、このブラウザの localStorage にだけ置く（どこにも送らない）。
 //
 // 属性
@@ -26,7 +26,8 @@ import { builtinSets, type Lang, type Line, type OpeningSet, type Text } from ".
 import { fill, WORDS, type Words } from "./i18n";
 import { STYLE } from "./style";
 import { toCsa } from "./csa";
-import { expOf, GAME_WORDS, levelOf, PLAYER_HP, titleOf, totalExp, type GameWords } from "./game";
+import { createKomaSound } from "./sound";
+import { expOf, GAME_WORDS, levelOf, titleOf, totalExp, type GameWords } from "./game";
 
 export type SampleGame = DrillGame & { label: string };
 export type Samples = { title: string; note?: string; games: SampleGame[] };
@@ -63,7 +64,7 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 const write = (key: string, v: unknown) => {
-  try { localStorage.setItem(key, typeof v === "string" ? v : JSON.stringify(v)); } catch { /* 保存できなくても続ける */ }
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* 保存できなくても続ける */ }
 };
 
 const injectStyle = () => {
@@ -108,6 +109,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
   const GAMES_KEY = `${prefix}:games:v1`;
   const NAME_KEY = `${prefix}:name`;
   const OPP_KEY = `${prefix}:opp`;
+  const SOUND_KEY = `${prefix}:sound`;
   const fw = FREE_WORDS[lang];
   const sw = STUDY_WORDS[lang];
   const tw = TIP_WORDS[lang];
@@ -321,6 +323,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
             <h2 class="fd-px">${esc(g.menu)}</h2>
             <button type="button" data-menu="import">${esc(g.menuImport)}</button>
             <button type="button" data-menu="backup">${esc(g.menuBackup)}</button>
+            <button type="button" data-menu="sound"></button>
           </div>
         </div>
       </div>
@@ -397,8 +400,6 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
         </div>
         <div class="fd-win fd-player">
           <p class="fd-px fd-player-name"></p>
-          <p class="fd-px">${esc(g.hp)} <span class="fd-player-hp"></span></p>
-          <div class="fd-hearts" aria-hidden="true"></div>
           <p class="fd-px">${esc(g.combo)} <span class="fd-combo"></span></p>
           <p class="fd-px fd-hints"></p>
           <p class="fd-meta">${esc(g.playerNote)}</p>
@@ -418,7 +419,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
         </div>
         <div class="fd-actions fd-commands">
           <button type="button" class="fd-px" data-action="hint">${esc(t.hint)}</button>
-          <button type="button" class="fd-px fd-primary" data-action="answer">${esc(t.answer)}</button>
+          <button type="button" class="fd-px" data-action="answer">${esc(t.answer)}</button>
           <button type="button" class="fd-px" data-action="again" hidden>${esc(g.again)}</button>
           <button type="button" class="fd-px fd-primary" data-action="next" hidden>${esc(g.next)}</button>
           <button type="button" class="fd-px fd-primary" data-action="advance" hidden>${esc(fw.advance)}</button>
@@ -452,7 +453,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
   const pasteInput = q<HTMLTextAreaElement>('[name="paste"]');
   nameInput.value = read<string>(NAME_KEY, "");
   nameInput.addEventListener("change", () => {
-    write(NAME_KEY, JSON.stringify(nameInput.value.trim()));
+    write(NAME_KEY, nameInput.value.trim());
     renderList();
   });
   const playerName = () => nameInput.value.trim() || g.traveller;
@@ -513,7 +514,8 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
     q<HTMLElement>(".fd-gauge.exp > span").style.width = `${Math.round((lv.into / lv.need) * 100)}%`;
     const counts = { new: 0, due: 0, later: 0 };
     for (const d of allDecks()) counts[status(state.cards[d.id], today)]++;
-    q(".fd-c-clear").textContent = String(counts.later);
+    // 地図の「クリア」と同じく、一度でも解いた問題を数える（復習の日が来たものも含む）
+    q(".fd-c-clear").textContent = String(counts.later + counts.due);
     q(".fd-c-due").textContent = String(counts.due);
     q(".fd-c-new").textContent = String(counts.new);
   };
@@ -774,14 +776,13 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
   // 戦闘の状態
   let enemy = "";
   let hits = 0;
-  let playerHp = PLAYER_HP;
   let combo = 0;
   let boardTitle = "";
   let log: string[] = [];
   /** 実際に盤に指した手（初手から）。別解で答えたときも、指した手で残す */
   let played: string[] = [];
-  /** 相手の手（と覚えなくてよい手）を自動で進めるか。false なら盤に印を出し、自分で動かすか「進める」を押す */
-  let oppAuto = read<string>(OPP_KEY, "auto") !== "manual";
+  /** 相手の手（と覚えなくてよい手）を自動で進めるか。false（既定）なら盤に印を出し、自分で動かすか「進める」を押す */
+  let oppAuto = read<string>(OPP_KEY, "manual") === "auto";
   /** 自分で進めるときの、次に指す手 */
   let waiting: Move | null = null;
   /** 直前に間違えた手（「自由に指す」で、その手のまま先を試せる） */
@@ -906,8 +907,6 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
     const hp = enemyHp();
     q(".fd-enemy-hp").textContent = `${hp} / 100`;
     q<HTMLElement>(".fd-gauge.hp > span").style.width = `${hp}%`;
-    q(".fd-player-hp").textContent = `${playerHp} / ${PLAYER_HP}`;
-    q(".fd-hearts").replaceChildren(...Array.from({ length: PLAYER_HP }, (_, i) => el("span", i < playerHp ? "full" : "")));
     q(".fd-combo").textContent = String(combo);
     q(".fd-hints").textContent = fill(g.hintsUsed, { n: result.hints });
     sprite.classList.toggle("down", finished);
@@ -964,7 +963,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
     btn("list").hidden = btn("free").hidden = !!free;
     btn("list").textContent = finished ? g.backToMap : g.flee;
     btn("opp-mode").textContent = oppAuto ? fw.oppAuto : fw.oppSelf;
-    btn("opp-mode").setAttribute("aria-pressed", String(!oppAuto));
+    btn("opp-mode").setAttribute("aria-pressed", String(oppAuto));
     for (const a of ["f-back", "f-fwd", "f-base", "f-exit"]) btn(a).hidden = !free;
     if (free) {
       btn("f-back").disabled = free.at <= 0;
@@ -980,10 +979,21 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
 
   const label = (p: Position, m: Move) => notation(p.side, m, -1);
 
+  // 駒音。入れるか切るかはメニューで選ぶ
+  const komaSound = createKomaSound();
+  let soundOn = read<string>(SOUND_KEY, "on") !== "off";
+  const clack = () => {
+    if (soundOn) komaSound.play();
+  };
+  const soundBtn = q<HTMLButtonElement>('[data-menu="sound"]');
+  const renderSound = () => (soundBtn.textContent = soundOn ? g.soundOn : g.soundOff);
+  renderSound();
+
   /** 棋譜の手（または正解手）を盤に指す */
   const advance = (m: Move) => {
     played.push(compact(m));
     makeMove(pos, m);
+    clack();
     lastTo = m.to;
     ply++;
     selected = null;
@@ -1073,8 +1083,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
       selected = null;
       pending = null;
       lastMiss = m;
-      say(`${playerHp > 0 ? g.miss : g.missEmpty} ${fw.missFree}`);
-      playerHp = Math.max(0, playerHp - 1);
+      say(`${g.miss} ${fw.missFree}`);
       root.classList.remove("ouch");
       void root.offsetWidth;
       root.classList.add("ouch");
@@ -1145,7 +1154,6 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
     result = { total: 0, firstTry: 0, hints: 0, mistakes: {} };
     enemy = enemyOf(d);
     hits = 0;
-    playerHp = PLAYER_HP;
     combo = 0;
     log = [];
     const p2 = d.kind === "pattern" ? patternOf.get(d.id) : undefined;
@@ -1266,6 +1274,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
     const s = compact(m);
     if (f.kifu[f.at] !== s) setFreeKifu([...f.kifu.slice(0, f.at), s]);
     f.at++;
+    clack();
     syncFree();
     render();
     maybeReply();
@@ -1474,6 +1483,13 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
   });
   root.querySelector(".fd-menu")!.addEventListener("click", (e) => {
     const m = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-menu]")?.dataset.menu;
+    if (m === "sound") {
+      soundOn = !soundOn;
+      write(SOUND_KEY, soundOn ? "on" : "off");
+      renderSound();
+      clack(); // 入れたときは、どんな音かを鳴らして知らせる
+      return;
+    }
     const target = m === "import" ? importEl : m === "backup" ? backupEl : null;
     if (!target) return;
     target.open = true;
@@ -1541,6 +1557,7 @@ function start(root: HTMLElement, samples: Samples | null, sets: OpeningSet[], o
   return () => {
     clearTimeout(timer);
     clearTimeout(replyTimer);
+    komaSound.close();
   };
 }
 

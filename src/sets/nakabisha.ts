@@ -422,9 +422,9 @@ export const nakabisha: OpeningSet = {
   name: t("中飛車", "Central Rook", "中飞车"),
   place: t("中飛車の国", "Land of Central Rook", "中飞车之国"),
   note: t(
-    "初手から、相手の出方ごとに「こう来たら、中飛車はこう指す」を木の形でたどる。太字が中飛車の手。枝の先の「練習」で、初手からその手順を盤の上で指して覚える（相手の手は自動で進む。「相手の手：自分で指す」にすると自分で動かせる）。手は やねうら王＋水匠5 で確かめた（中飛車を選ぶための作戦の手は除く）。評価がほぼ同じ手が複数あるところは、どれでも正解にしている。",
-    "From the first move, a tree of \"if the opponent plays this, the Central Rook plays that\". Bold moves are the Central Rook's. Press \"Practise\" at the end of a branch to play that line from move 1 on the board (the opponent's moves are played for you; switch to \"Opponent: I move\" to move them yourself). Moves were checked with YaneuraOu + Suisho 5 (except the moves that choose the Central Rook itself); where several moves are about equal, any of them counts.",
-    "从第一手开始，按对方的走法分支，用树的形式整理“对方这样走，中飞车就这样应”。粗体是中飞车一方的着法。点分支末端的“练习”，就从第一手开始在棋盘上走这条手顺来记（对方的着法自动走；切换到“对方的着法：自己走”就能自己动）。着法都用 YaneuraOu＋水匠5 确认过（选择中飞车本身的作战着法除外）。评估值几乎相同的着法有好几步时，走哪一步都算对。",
+    "初手から、相手の出方ごとに「こう来たら、中飛車はこう指す」を木の形でたどる。太字が中飛車の手。枝の先の「練習」で、初手からその手順を盤の上で指して覚える（相手の手も自分で動かす。「相手の手：自動」にすると自動で進む）。手は やねうら王＋水匠5 で確かめた（中飛車を選ぶための作戦の手は除く）。評価がほぼ同じ手が複数あるところは、どれでも正解にしている。",
+    "From the first move, a tree of \"if the opponent plays this, the Central Rook plays that\". Bold moves are the Central Rook's. Press \"Practise\" at the end of a branch to play that line from move 1 on the board (you move the opponent's pieces too; switch to \"Opponent: automatic\" to have them played for you). Moves were checked with YaneuraOu + Suisho 5 (except the moves that choose the Central Rook itself); where several moves are about equal, any of them counts.",
+    "从第一手开始，按对方的走法分支，用树的形式整理“对方这样走，中飞车就这样应”。粗体是中飞车一方的着法。点分支末端的“练习”，就从第一手开始在棋盘上走这条手顺来记（对方的着法也自己走；切换到“对方的着法：自动”就会自动走）。着法都用 YaneuraOu＋水匠5 确认过（选择中飞车本身的作战着法除外）。评估值几乎相同的着法有好几步时，走哪一步都算对。",
   ),
   roots: {
     0: t("先手番（初手 ▲5六歩）", "Moving first (▲5-6 pawn on move 1)", "先手（首手 ▲5六步）"),

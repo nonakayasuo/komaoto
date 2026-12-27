@@ -34,6 +34,8 @@ TypeScript のまま配っています。Vite・Astro・Bun など、TypeScript 
 
 `samples`・`sets`・`openPosition`・`evaluate` は、要素がページに入る前に設定してください。部品の幅は 76rem まで広がります。狭い画面では、盤・会話の窓・コマンドが縦に並びます。
 
+駒を動かすと音が鳴ります。使う人がメニューの「駒の音」で切れます。
+
 ```html
 <komaoto-drill lang="ja">
   <script type="application/json" data-samples>
